@@ -1,6 +1,6 @@
 ---
 name: ward:handle-secrets
-description: Use when working with ward secrets in a project — creating vaults, adding or editing secret values, scoping which secrets a command sees (vault:secret-path), running commands with injected env vars, or debugging merge/key issues.
+description: Use when working with ward secrets in a project — create/edit/get/set/unset/inspect secrets, create vaults, scope which secrets a command sees (vault:secret-path), run commands with injected env vars (exec/secrets/tree), or debug merge/key issues.
 ---
 
 # ward:handle-secrets
