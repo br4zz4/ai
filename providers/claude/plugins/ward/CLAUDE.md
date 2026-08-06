@@ -66,13 +66,24 @@ ward new ./.commons/ward/vaults/ruby/prod # → .commons/ward/vaults/ruby/prod.w
 
 If the file is outside existing vaults, it is automatically added to `.ward/config.yaml`.
 
-### `ward edit [file]`
-Decrypt a `.ward` file, open in `$EDITOR`, re-encrypt on save. Defaults to the first file in the default vault.
+### `ward edit [vault] [file|scope]`
+Decrypt a `.ward` file, open in `$EDITOR`, re-encrypt on save. What is left out is
+asked for, never guessed; a prompt is skipped when only one candidate exists.
 
 ```sh
-ward edit
-ward edit .ward/vault/staging.ward
+ward edit                              # asks which vault, then which file
+ward edit myapp                        # asks which file in that vault
+ward edit myapp environments/staging   # opens directly
+ward edit myapp:environments.staging   # scope notation
+ward edit .ward/vault/staging.ward     # plain filesystem path
 ```
+
+The file argument accepts `environments/staging`, `environments.staging`,
+`environments/staging.ward`, or a bare basename when unambiguous. A directory
+name lists the files beneath it.
+
+Scope notation reads the encrypted contents, so it needs a usable key for that
+vault; the `<vault> <file>` form resolves by path and works without one.
 
 ### `ward tree [scope]`
 Print the merged tree with source file and line for each value. (`ward view` is the deprecated alias.)

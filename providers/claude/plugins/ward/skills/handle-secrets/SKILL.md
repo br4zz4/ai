@@ -58,6 +58,16 @@ ward new staging                        # → .ward/vault/staging.ward, opens $E
 ward edit .ward/vault/staging.ward      # decrypt, edit, re-encrypt
 ```
 
+`ward edit` takes whatever identifies the file; what is omitted is prompted for,
+never guessed:
+
+```sh
+ward edit                               # asks which vault, then which file
+ward edit myapp                         # asks which file in that vault
+ward edit myapp environments/staging    # vault + path, opens directly
+ward edit myapp:environments.staging    # scope notation (needs the vault key)
+```
+
 Set or remove a single value by scope (no editor):
 
 ```sh
