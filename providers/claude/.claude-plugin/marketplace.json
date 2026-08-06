@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "description": "br4zz4 Claude Code plugins",
+  "name": "br4zz4",
+  "owner": {
+    "name": "br4zz4"
+  },
+  "plugins": [
+    {
+      "description": "Claude Code context and skills for the ward secrets manager.",
+      "name": "ward",
+      "source": "./plugins/ward"
+    }
+  ]
+}
