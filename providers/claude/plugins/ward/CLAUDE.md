@@ -8,7 +8,13 @@ Ward is a hierarchical secrets manager. It organises encrypted secrets in layers
 
 **`.ward` file**: an encrypted YAML document. Each file is a map with a single root key (the "anchor") that defines where in the hierarchy it lives.
 
-**Dot-path**: a dotted key path used to target a specific node in the merged tree. Example: `myapp.environments.staging`.
+**Scope**: how you target part of the merged tree, written `[vault:]secret-path`. The `vault:` qualifier (colon-separated) is optional. Every path command (`get`, `set`, `unset`, `exec`, `secrets`, `tree`, `inspect`) takes a scope, three equivalent ways: positional (`myapp:environments.staging`), `-s/--scope`, or `--vault myapp --secret environments.staging`.
+
+- **Qualified** (`myapp:environments.staging`): one vault, strict — only that vault's subtree.
+- **Unqualified** (`environments.staging`): no vault. For multi-value reads (`exec`, `secrets`, `tree`) it OVERLAYS the same secret-path under every vault, unioned; genuine same-name collisions across vaults still error. For `get` (single value) it is a single lookup — ambiguous across vaults is an error.
+- **Multiple scopes**: space-separate to union explicit subtrees (`exec`, `secrets`).
+
+**Compat note**: a plain dotted path (`myapp.environments.staging`) is a bare secret-path — it does NOT identify the vault `myapp`. Use the colon form `myapp:environments.staging` to target a vault.
 
 **Ancestry**: ward determines which files are ancestors of a target by comparing their map-branch structure — not their file path. A file is an ancestor if its root key covers the same branch without conflicting.
 
@@ -68,12 +74,12 @@ ward edit
 ward edit .ward/vault/staging.ward
 ```
 
-### `ward view [dot.path]`
-Print the merged tree with source file and line for each value.
+### `ward tree [scope]`
+Print the merged tree with source file and line for each value. (`ward view` is the deprecated alias.)
 
 ```sh
-ward view
-ward view myapp.environments.staging
+ward tree
+ward tree myapp:environments.staging
 ```
 
 Output:
@@ -84,37 +90,41 @@ myapp:
     database_url: postgres://staging.acme.internal/app  ← .ward/vault/staging.ward:4
 ```
 
-### `ward envs [dot.path] [--prefixed]`
-Print the env vars that would be injected by `exec`.
+### `ward secrets [scope] [--prefixed]`
+Print the env vars that would be injected by `exec`. (`ward envs` is the deprecated alias.)
 
 ```sh
-ward envs                              # flat leaf names, all vaults merged
-ward envs myapp.environments.staging   # scoped to that path
-ward envs --prefixed                   # full dot-path as env var name
+ward secrets                               # flat leaf names, all vaults merged
+ward secrets myapp:environments.staging    # scoped to one vault's subtree
+ward secrets environments.staging          # overlay: union across all vaults
+ward secrets --prefixed                    # full dot-path as env var name
 ```
 
-### `ward exec [dot.path] -- <command>`
-Merge secrets and inject as env vars, then run a command.
+### `ward exec [scope...] -- <command>`
+Merge secrets and inject as env vars, then run a command. Accepts multiple scopes (unioned).
 
 ```sh
-ward exec myapp.environments.staging -- rails server
-ward exec myapp.environments.staging -- env | grep DATABASE
+ward exec myapp:environments.staging -- rails server
+ward exec environments.staging -- env | grep DATABASE     # overlay across vaults
+ward exec app:environments.staging commons:environments.staging -- deploy
 ```
 
-### `ward get <dot.path>`
-Print the merged value at a dot-path.
+### `ward get <scope>`
+Print the merged value at a scope.
 
 ```sh
-ward get myapp.staging.database_url
+ward get myapp:staging.database_url                        # one vault
+ward get --vault myapp --secret staging.database_url       # same, via flags
+ward get staging.database_url                              # unqualified: unique across vaults, else error
 ```
 
-### `ward inspect <dot.path>`
-Inspect the ancestry chain for a dot-path — which files contribute, in what order.
+### `ward inspect <scope>`
+Inspect the ancestry chain for a scope — which files contribute, in what order.
 
 ### `ward raw <file>`
 Print the raw decrypted YAML of a `.ward` file without merging.
 
-### `ward export [dot.path]`
+### `ward export [scope]`
 Export merged secrets as a `.env` file or JSON.
 
 ### `ward vaults`
@@ -132,16 +142,16 @@ Apply local overrides without modifying encrypted files.
 
 ```sh
 export WARD_KEY=ward-AAAA...
-ward exec myapp.environments.staging -- deploy
+ward exec myapp:environments.staging -- deploy
 ```
 
 ## Env var naming
 
 | Scenario | Env var |
 |---|---|
-| No dot-path, no `--prefixed` | Flat leaf name: `DATABASE_URL` |
-| No dot-path, `--prefixed` | Full dot-path: `MYAPP_STAGING_DATABASE_URL` |
-| With dot-path | Scoped to path, flat leaf name: `DATABASE_URL` |
+| No scope, no `--prefixed` | Flat leaf name: `DATABASE_URL` |
+| No scope, `--prefixed` | Full dot-path: `MYAPP_STAGING_DATABASE_URL` |
+| With scope | Scoped to that subtree, flat leaf name: `DATABASE_URL` |
 
 ## Common patterns
 
@@ -154,12 +164,12 @@ ward new production
 **Use ward in a Makefile:**
 ```makefile
 run:
-    ward exec myapp.environments.staging -- go run ./cmd/server
+    ward exec myapp:environments.staging -- go run ./cmd/server
 ```
 
 **Use ward in Docker:**
 ```sh
-ward exec myapp.environments.staging -- docker compose up
+ward exec myapp:environments.staging -- docker compose up
 ```
 
 **Multiple vaults (monorepo):**

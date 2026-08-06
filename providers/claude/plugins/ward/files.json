@@ -1,5 +1,5 @@
 [
   ".claude-plugin/plugin.json",
   "CLAUDE.md",
-  "skills/context/SKILL.md"
+  "skills/handle-secrets/SKILL.md"
 ]

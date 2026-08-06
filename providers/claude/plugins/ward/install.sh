@@ -27,7 +27,7 @@ download() {
 
 download ".claude-plugin/plugin.json"
 download "CLAUDE.md"
-download "skills/ward:workspace/SKILL.md"
+download "skills/handle-secrets/SKILL.md"
 step "plugin files downloaded"
 
 # --- marketplace: register in settings.json ---
