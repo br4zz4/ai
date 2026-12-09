@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: json
+        run: |
+          git ls-files "*.json" | xargs -r -n1 jq empty
+      - name: shellcheck
+        run: |
+          git ls-files "*.sh" | xargs -r shellcheck -S warning
